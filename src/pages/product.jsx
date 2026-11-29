@@ -1,25 +1,47 @@
-import React from 'react';
-import { useParams } from 'react-router-dom';
-import { useState } from 'react';
-import { productosCatalogo } from '../data/productos';
-import { ProductTemplate } from '../components/template/ProductTemplate';
-import '../styles/pages/product.css';
+import React, { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ProductTemplate } from "../components/template/ProductTemplate";
+import { obtenerDetallePorSlug } from "../services/catalogo";
+import "../styles/pages/product.css";
 
 export function Product({ agregarAlCarrito }) {
   const { id } = useParams();
-  // Cantidad ed seleccion del producto
-  const [cantidad, setCantidad] = useState(1);
+  return <DetalleProducto key={id} slug={id} agregarAlCarrito={agregarAlCarrito} />;
+}
 
-  // Gestión de lógica: búsqueda del producto dinámico por id
-  const producto = productosCatalogo.find((item) => item.id === id);
+function DetalleProducto({ slug, agregarAlCarrito }) {
+  const [cantidad, setCantidad] = useState(1);
+  const [resultado, setResultado] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    obtenerDetallePorSlug(slug, controller.signal)
+      .then((detalle) => {
+        if (!controller.signal.aborted) setResultado(detalle);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResultado({ error: true });
+      });
+
+    return () => controller.abort();
+  }, [slug]);
 
   return (
     <div className="product-page">
-      <ProductTemplate
-        producto={producto}
-        cantidad={cantidad}
-        onCantidadChange={setCantidad}
-        onAddToCart={agregarAlCarrito}/>
+      {!resultado && <p role="status">Cargando producto…</p>}
+      {resultado?.error && <p role="alert">No se pudo cargar el producto.</p>}
+      {resultado && !resultado.error && !resultado.producto && (
+        <p role="status">Producto no encontrado. <Link to="/home">Volver al catálogo</Link></p>
+      )}
+      {resultado?.producto && (
+        <ProductTemplate
+          producto={resultado.producto}
+          productosRelacionados={resultado.relacionados}
+          cantidad={cantidad}
+          onCantidadChange={setCantidad}
+          onAddToCart={agregarAlCarrito}
+        />
+      )}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { claveCarrito } from "../../data/carrito";
 
 import { useNavigate } from "react-router-dom";
 import { Imagen } from "../atomic/Imagen";
@@ -41,7 +43,7 @@ export function CartTemplate({
               productos.map((producto) => (
                 <article
                   className="producto-carrito"
-                  key={producto.id}
+                  key={claveCarrito(producto)}
                 >
                   <div className="info-producto">
                     <Imagen
@@ -55,7 +57,9 @@ export function CartTemplate({
                       </span>
 
                       <h3 className="name-product">
-                        {producto.name}
+                        {producto.slug
+                          ? <Link to={`/product/${encodeURIComponent(producto.slug)}`}>{producto.name}</Link>
+                          : producto.name}
                       </h3>
                     </div>
                   </div>
@@ -65,11 +69,11 @@ export function CartTemplate({
                   </span>
 
                   <div className="controles-cantidad">
-                    <button type="button" onClick={() => onRestarCantidad(producto.id)}>
+                    <button type="button" onClick={() => onRestarCantidad(claveCarrito(producto))}>
                         -
                     </button>
                     <span>{producto.quantity}</span>
-                    <button type="button" onClick={() => onSumarCantidad(producto.id)}>
+                    <button type="button" onClick={() => onSumarCantidad(claveCarrito(producto))}>
                         +
                     </button>
                     </div>

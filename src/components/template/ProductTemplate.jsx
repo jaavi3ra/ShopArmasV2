@@ -4,12 +4,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Boton } from '../atomic/Boton';
 import { EyebrowText } from '../atomic/Etiqueta';
 import { ProductRelacionado } from '../molecule/ProductRelacionado';
-import { productosCatalogo } from '../../data/productos';
 import { StatRow } from '../molecule/StatRow';
+import { FavoriteButton } from '../molecule/FavoriteButton';
 import { CantidadSeleccion } from '../atomic/CantidadSeleccion.jsx';
 import '../../styles/pages/product.css';
 
-export function ProductTemplate({ producto, onAddToStash, onAddToCart, cantidad, onCantidadChange }) {
+export function ProductTemplate({ producto, onAddToCart, cantidad, onCantidadChange, productosRelacionados = [] }) {
     const navigate = useNavigate();
 
     // Gestión de imagen seleccionada en galería de miniaturas
@@ -42,11 +42,6 @@ export function ProductTemplate({ producto, onAddToStash, onAddToCart, cantidad,
         : (image ? [image] : []);
 
     const imagenActiva = selectedImage || image || galeriaImagenes[0] || '';
-
-    // Obtener productos relacionados excluyendo el actual
-    const productosRelacionados = productosCatalogo
-        .filter((item) => item.id !== producto.id)
-        .slice(0, 3);
 
     const handleAddToCart = () => {
         if (onAddToCart) {
@@ -132,6 +127,7 @@ export function ProductTemplate({ producto, onAddToStash, onAddToCart, cantidad,
 
                     {/* Botones de acción */}
                     <div className="acciones-producto">
+                        <FavoriteButton idProducto={producto.idProducto} name={name} inline />
                         <Boton
                             className="btn-carrito-custom"
                             onClick={handleAddToCart}

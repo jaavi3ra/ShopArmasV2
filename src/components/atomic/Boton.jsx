@@ -2,9 +2,9 @@ import React from "react";
 import '../../styles/atomic/filtroLink.css';
 import '../../styles/atomic/Boton.css'
 
-export function Boton({ children, onClick, className }) {
+export function Boton({ children, onClick, className, type, disabled }) {
   return (
-    <button onClick={onClick} className={className}>
+    <button type={type} disabled={disabled} onClick={onClick} className={className}>
       {children}
     </button>
   );

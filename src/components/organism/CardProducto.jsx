@@ -2,6 +2,7 @@ import React from "react";
 import "../../styles/organism/ProductCard.css";
 import { Imagen } from "../atomic/Imagen";
 import { StatRow } from "../molecule/StatRow";
+import { FavoriteButton } from "../molecule/FavoriteButton";
 import { Link } from "react-router-dom";
 
 export function ProductCard({ product, onAgregarProducto }) {
@@ -15,13 +16,7 @@ export function ProductCard({ product, onAgregarProducto }) {
         {product.badge}
       </span>
 
-      <button
-        className="favorite-btn"
-        aria-label={`Agregar ${product.name} a favoritos`}
-        title="Favorito"
-      >
-        ♡
-      </button>
+      <FavoriteButton idProducto={product.idProducto} name={product.name} />
 
       <Link
         className="product-image"

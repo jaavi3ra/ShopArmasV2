@@ -294,3 +294,11 @@
         gap: 16px;
     }
 }
+.stash-products {
+  list-style: none;
+  padding-left: 0;
+}
+
+.stash-products > li {
+  min-width: 0;
+}

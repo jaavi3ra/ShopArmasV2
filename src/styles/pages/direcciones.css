@@ -1,0 +1,56 @@
+.addresses-page {
+  width: min(100% - 2rem, 68rem);
+  margin: 2rem auto;
+}
+
+.address-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 0;
+}
+
+.address-card,
+.address-form {
+  border: 1px solid #38323c;
+  border-radius: .5rem;
+  padding: 1rem;
+  background: #15121a;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.address-card h2 {
+  font-size: 1.25rem;
+}
+
+.address-card p {
+  margin-bottom: .5rem;
+}
+
+.address-form {
+  max-width: 38rem;
+  margin: 1rem 0;
+}
+
+.address-field {
+  margin-bottom: .75rem;
+}
+
+.address-field small,
+.addresses-page [role="alert"] {
+  color: #ff9fc3;
+}
+
+.address-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.addresses-page button:disabled {
+  opacity: .65;
+}
