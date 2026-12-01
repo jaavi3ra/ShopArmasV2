@@ -12,6 +12,7 @@ export function HomeTemplate({
   mostrarFiltros = true,
   cargando = false,
   error = false,
+  textos = {},
 }) {
   const clasePlantilla = mostrarFiltros
     ? "home-template"
@@ -37,16 +38,16 @@ export function HomeTemplate({
         <main className="catalog-section">
           <div className="catalog-header">
             <div>
-              <EyebrowText>CATÁLOGO</EyebrowText>
-              <h2>Productos disponibles</h2>
+              <EyebrowText>{textos.etiqueta ?? "CATÁLOGO"}</EyebrowText>
+              <h2>{textos.titulo ?? "Productos disponibles"}</h2>
             </div>
-            {catalogoListo && <span className="stock-note">{stock} artículos en stock</span>}
+            {catalogoListo && <span className="stock-note">{stock} {textos.contador ?? "artículos en stock"}</span>}
           </div>
 
           <div className="product-grid">
-            {cargando && <p role="status">Cargando catálogo…</p>}
-            {error && <p role="alert">No se pudo cargar el catálogo.</p>}
-            {catalogoListo && stock === 0 && <p role="status">No hay productos disponibles</p>}
+            {cargando && <p role="status">{textos.cargando ?? "Cargando catálogo…"}</p>}
+            {error && <p role="alert">{typeof error === "string" ? error : "No se pudo cargar el catálogo."}</p>}
+            {catalogoListo && stock === 0 && <p role="status">{textos.vacio ?? "No hay productos disponibles"}</p>}
             {catalogoListo && stock > 0 && children}
           </div>
         </main>

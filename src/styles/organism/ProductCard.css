@@ -88,3 +88,7 @@
   margin: 5px;
   position: absolute;
 }
+
+.product-card .favorite-btn {
+  z-index: 1;
+}

@@ -142,7 +142,7 @@ describe("Administración de productos", () => {
   it("muestra el 409 de un formulario antiguo sin anunciar guardado", async () => {
     abrir();
     fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
-    await screen.findByText("Sin imágenes registradas.");
+    await screen.findByRole("heading", { name: "Imágenes del producto" });
     cambiar("Nombre", "Cambio local obsoleto");
     items = [{ ...items[0], revision: "200", nombreProducto: "Cambio concurrente", activo: false }];
     pulsar("Guardar cambios");
@@ -170,53 +170,111 @@ describe("Administración de productos", () => {
     expect(JSON.parse(solicitudes[1][1].body)).toEqual({ activo: false, revision: "200" });
   });
 
-  it("agrega, edita y elimina metadatos de imagen", async () => {
+  it("convierte un PNG a WebP y permite reemplazar y eliminar la imagen", async () => {
     spyOn(window, "confirm").and.returnValue(true);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 2;
+    const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const archivo = new File([png], "imagen.png", { type: png.type });
+    const primera = "https://imgbb.example.test/primera.webp";
+    const segunda = "https://imgbb.example.test/segunda.webp";
     abrir();
     fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
-    await screen.findByText("Sin imágenes registradas.");
-    pulsar("Agregar imagen");
-    cambiar("Referencia de imagen", "javascript:alert(1)");
-    pulsar("Guardar imagen");
-    await screen.findByText(/Ingresa una URL/);
-    cambiar("Referencia de imagen", "/imagenes/prueba.webp");
-    pulsar("Guardar imagen");
-    await screen.findByText("/imagenes/prueba.webp");
+    await screen.findByRole("heading", { name: "Imágenes del producto" });
+    expect(screen.getByRole("button", { name: "Guardar imagen" }).disabled).toBeTrue();
+
+    async function subir(urlImagen) {
+      fireEvent.change(screen.getByLabelText("Archivo de imagen"), { target: { files: [archivo] } });
+      fetchMock.and.returnValues(
+        Promise.resolve(respuesta({ idImagen: 5, urlImagen })),
+        Promise.resolve(respuesta(hal("productoDTOList", items))),
+      );
+      pulsar("Guardar imagen");
+      await screen.findByText(urlImagen);
+      const solicitudes = fetchMock.calls.allArgs();
+      return solicitudes.filter(([url]) => url.endsWith("/imagen-producto/archivo")).at(-1)[1].body;
+    }
+
+    const alta = await subir(primera);
+    expect(alta.get("archivo").name).toBe("imagen.webp");
+    expect(alta.get("archivo").type).toBe("image/webp");
+    expect(alta.has("idImagen")).toBeFalse();
     pulsar("Editar imagen");
-    cambiar("Referencia de imagen", "/imagenes/cambio.webp");
-    pulsar("Guardar imagen");
-    await screen.findByText("/imagenes/cambio.webp");
+    const reemplazo = await subir(segunda);
+    expect(reemplazo.get("idImagen")).toBe("5");
+    fetchMock.and.returnValues(Promise.resolve(respuesta(undefined, 204)));
     pulsar("Eliminar imagen");
     await screen.findByText("Imagen eliminada.");
   });
 
-  it("previsualiza WEBP, envía multipart y usa la URL BMP devuelta", async () => {
+  it("previsualiza WEBP, envía multipart y muestra la URL de ImgBB", async () => {
     const archivo = new File(["webp"], "imagen.webp", { type: "image/webp" });
-    const ruta = "/api/v1/imagen-producto/archivo/2575abb3-400f-428b-ab95-cfef2f339c0f.bmp";
+    const ruta = "https://imgbb.example.test/prueba/imagen.webp";
     abrir();
     fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
-    await screen.findByText("Sin imágenes registradas.");
-    pulsar("Agregar imagen");
-    fireEvent.change(screen.getByLabelText("Archivo WEBP"), { target: { files: [archivo] } });
-    expect((await screen.findByAltText("Vista previa WEBP")).getAttribute("src")).toMatch(/^blob:/);
+    await screen.findByRole("heading", { name: "Imágenes del producto" });
+    fireEvent.change(screen.getByLabelText("Archivo de imagen"), { target: { files: [archivo] } });
+    expect((await screen.findByAltText("Vista previa de imagen")).getAttribute("src")).toMatch(/^blob:/);
     fetchMock.and.resolveTo(respuesta({}, 504));
     pulsar("Guardar imagen");
-    await screen.findByText("La conversión excedió el tiempo permitido.");
-    expect(screen.getByAltText("Vista previa WEBP")).toBeTruthy();
+    await screen.findByText("La subida de la imagen excedió el tiempo permitido.");
+    expect(screen.getByAltText("Vista previa de imagen")).toBeTruthy();
     let completar;
     fetchMock.and.returnValues(new Promise((resolve) => { completar = resolve; }),
       Promise.resolve(respuesta(hal("productoDTOList", items))));
     pulsar("Guardar imagen");
-    await screen.findByText("Subiendo y convirtiendo a BMP…");
+    await screen.findByText("Procesando imagen…");
     const [url, solicitud] = fetchMock.calls.mostRecent().args;
     expect(url).toMatch(/\/imagen-producto\/archivo$/);
     expect(solicitud.method).toBe("POST");
     expect(solicitud.headers["Content-Type"]).toBeUndefined();
     expect(solicitud.body.get("archivo")).toBe(archivo);
     expect(solicitud.body.get("idProducto")).toBe("8");
+    expect(solicitud.body.get("imagenPrincipal")).toBe("false");
+    expect(solicitud.body.has("idImagen")).toBeFalse();
+    expect(solicitud.headers.Authorization).toBe("Bearer " + token);
+    expect(solicitud.headers["Content-Type"]).toBeUndefined();
     completar(respuesta({ idImagen: 5, urlImagen: ruta, imagenPrincipal: false }));
     await screen.findByText("Imagen guardada.");
-    expect(screen.getByAltText("Imagen BMP del producto").src).toBe("http://localhost:8080" + ruta);
+    expect(screen.getByAltText("Imagen del producto").src).toBe(ruta);
+  });
+
+  it("conserva la vista previa local cuando ImgBB rechaza el reemplazo", async () => {
+    const ruta = "/api/v1/imagen-producto/archivo/2575abb3-400f-428b-ab95-cfef2f339c0f.bmp";
+    imagenes = [{ idImagen: 5, urlImagen: ruta, imagenPrincipal: true }];
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    expect((await screen.findByAltText("Imagen del producto")).src).toBe("http://localhost:8080" + ruta);
+    const fila = screen.getByText(ruta, { exact: false }).closest("li");
+    fireEvent.click(within(fila).getByRole("button", { name: "Editar imagen" }));
+    const archivo = new File(["webp"], "reemplazo.webp", { type: "image/webp" });
+    fireEvent.change(screen.getByLabelText("Archivo de imagen"), { target: { files: [archivo] } });
+    fetchMock.and.resolveTo({
+      ...respuesta({ codigo: "CARGA_IMAGEN", detail: "ImgBB no devolvió una imagen válida" }, 502),
+      headers: new Headers({ "Content-Type": "application/problem+json" }),
+    });
+    pulsar("Guardar imagen");
+    await screen.findByText("ImgBB no devolvió una imagen válida");
+    expect(fetchMock.calls.mostRecent().args[1].body.get("idImagen")).toBe("5");
+    expect(screen.getByAltText("Imagen del producto").src).toBe("http://localhost:8080" + ruta);
+  });
+
+  it("recupera la imagen persistida y edita el producto sin volver a subirla", async () => {
+    const ruta = "https://imgbb.example.test/prueba/persistida.webp";
+    imagenes = [{ idImagen: 5, urlImagen: ruta, imagenPrincipal: true }];
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    expect((await screen.findByAltText("Imagen del producto")).src).toBe(ruta);
+
+    fetchMock.calls.reset();
+    cambiar("Nombre", "Producto editado");
+    pulsar("Guardar cambios");
+    await screen.findByText("Producto actualizado.");
+    fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    expect((await screen.findByAltText("Imagen del producto")).src).toBe(ruta);
+    expect(fetchMock.calls.allArgs().some(([url, solicitud]) =>
+      url.includes("/imagen-producto") && solicitud.method && solicitud.method !== "GET"
+    )).toBeFalse();
   });
 
   it("bloquea el formulario si faltan referencias", async () => {

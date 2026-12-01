@@ -46,7 +46,7 @@ function ShopRoutes() {
             }/>
           <Route path="/login" element={<Login />} />
           <Route element={<RequireAuth />}>
-            <Route path="/stash" element={<Stash />} />
+            <Route path="/stash" element={<Stash agregarAlCarrito={agregarAlCarrito} />} />
             <Route path="/direcciones" element={<Direcciones />} />
             <Route path="/checkout" element={<Checkout carrito={carrito} setCarrito={setCarrito} />} />
           </Route>

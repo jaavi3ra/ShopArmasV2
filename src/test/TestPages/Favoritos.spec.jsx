@@ -106,7 +106,12 @@ describe("Favoritos en React", () => {
 
   it("sincroniza el alta desde la tarjeta con detalle y Stash sin otra consulta de favoritos", async () => {
     open("/home", tokenA);
-    fireEvent.click(await buttonReady(addLabel));
+    const heart = await buttonReady(addLabel);
+    heart.scrollIntoView({ block: "center" });
+    const { left, top, width, height } = heart.getBoundingClientRect();
+    const target = document.elementFromPoint(left + width / 2, top + height / 2);
+    expect(heart.contains(target)).toBeTrue();
+    fireEvent.click(target);
 
     const selected = await buttonReady(removeLabel);
     expect(selected.getAttribute("aria-pressed")).toBe("true");
@@ -123,7 +128,10 @@ describe("Favoritos en React", () => {
     fireEvent.click(await buttonReady(addLabel));
     await buttonReady(removeLabel);
     clickLink("FAVORITOS");
-    expect(await screen.findByRole("link", { name: /Producto Stash/ })).toBeTruthy();
+    const heading = await screen.findByRole("heading", { name: "Producto Stash" });
+    expect(heading.closest(".product-grid .product-card")).toBeTruthy();
+    clickButton("AGREGAR");
+    expect(JSON.parse(localStorage.getItem("carrito"))[0].quantity).toBe(1);
     expect(calls("POST").length).toBe(1);
   });
 

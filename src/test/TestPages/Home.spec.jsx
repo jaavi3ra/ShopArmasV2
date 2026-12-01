@@ -14,6 +14,7 @@ const producto = {
   dano: 30,
   precisionArma: 45,
   alcance: 25,
+  imagenes: ["https://imgbb.example.test/prueba/imagen.webp"],
 };
 
 function respuestaHal(productos) {
@@ -41,6 +42,7 @@ describe("Catálogo REST", () => {
   it("muestra la tarjeta y guarda el ID y el slug en el carrito", async () => {
     abrir("/home");
     expect(await screen.findByRole("heading", { name: producto.nombreProducto })).toBeTruthy();
+    expect(screen.getByRole("img", { name: producto.nombreProducto }).src).toBe(producto.imagenes[0]);
     fireEvent.click(screen.getByRole("button", { name: "AGREGAR" }));
     await waitFor(() => {
       const [item] = JSON.parse(localStorage.getItem("carrito"));
@@ -77,6 +79,7 @@ describe("Catálogo REST", () => {
     abrir("/product/producto-de-prueba");
     expect(await screen.findByRole("heading", { name: producto.nombreProducto })).toBeTruthy();
     expect(screen.getByText(producto.descripcion)).toBeTruthy();
+    expect(screen.getByRole("img", { name: producto.nombreProducto }).src).toBe(producto.imagenes[0]);
     expect(screen.getByText("Precisión")).toBeTruthy();
     expect(window.fetch.calls.mostRecent().args[0]).toMatch(/\/api\/v1\/catalogo\/12$/);
   });

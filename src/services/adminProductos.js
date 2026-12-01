@@ -61,9 +61,9 @@ export function mensajeAdmin(error) {
     case 404: return "El registro o una referencia ya no existe.";
     case 413: return "La imagen supera el tamaño permitido.";
     case 415: return "Selecciona una imagen WEBP válida.";
-    case 502: return "El servicio de conversión no pudo generar un BMP válido.";
-    case 503: return "La conversión o el almacenamiento de imágenes no están configurados.";
-    case 504: return "La conversión excedió el tiempo permitido.";
+    case 502: return "El servicio de almacenamiento no pudo guardar la imagen.";
+    case 503: return "El almacenamiento de imágenes no está configurado.";
+    case 504: return "La subida de la imagen excedió el tiempo permitido.";
     case 507: return "No se pudo escribir la imagen en el almacenamiento.";
     case 409: return "El producto fue modificado por otra operación. Actualiza la información antes de volver a guardar.";
     default: return "No se pudo completar la operación con la API.";

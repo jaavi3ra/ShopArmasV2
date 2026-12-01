@@ -105,8 +105,8 @@ describe("Autenticación JWT", () => {
     sessionStorage.setItem(sessionTokenKey, token);
     open("/stash");
     expect(screen.getByRole("status").textContent).toMatch(/Restaurando/);
-    expect(screen.queryByRole("heading", { name: "Stash" })).toBeNull();
-    expect(await screen.findByRole("heading", { name: "Stash" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Productos guardados" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Productos guardados" })).toBeTruthy();
   });
 
   it("elimina el token rechazado durante la restauración y vuelve al login", async () => {
@@ -115,7 +115,7 @@ describe("Autenticación JWT", () => {
     open("/stash");
     expect((await screen.findByRole("alert")).textContent).toMatch(/sesión expiró/);
     expect(sessionStorage.getItem(sessionTokenKey)).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Stash" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Productos guardados" })).toBeNull();
   });
 
   it("cierra sesión desde la cabecera", async () => {
@@ -130,7 +130,7 @@ describe("Autenticación JWT", () => {
   it("invalida una sesión activa cuando una petición protegida recibe 401", async () => {
     sessionStorage.setItem(sessionTokenKey, token);
     open("/stash");
-    await screen.findByRole("heading", { name: "Stash" });
+    await screen.findByRole("heading", { name: "Productos guardados" });
     fetchMock.and.resolveTo(response(null, 401));
 
     await act(async () => {
@@ -145,7 +145,7 @@ describe("Autenticación JWT", () => {
   it("conserva una sesión activa cuando una petición protegida recibe 403", async () => {
     sessionStorage.setItem(sessionTokenKey, token);
     open("/stash");
-    await screen.findByRole("heading", { name: "Stash" });
+    await screen.findByRole("heading", { name: "Productos guardados" });
     fetchMock.and.resolveTo(response(null, 403));
 
     await expectAsync(request("/api/v1/favorito", { authenticated: true }))
@@ -159,7 +159,7 @@ describe("Autenticación JWT", () => {
     open("/stash");
     expect(await screen.findByRole("button", { name: "ENTRAR" })).toBeTruthy();
     login();
-    expect(await screen.findByRole("heading", { name: "Stash" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Productos guardados" })).toBeTruthy();
   });
 
   it("deniega el panel al rol Usuario y mantiene la sesión", async () => {
