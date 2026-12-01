@@ -1,5 +1,5 @@
-const baseUrl = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080")
-  .replace(/\/+$/, "");
+const baseUrl = (import.meta.env.VITE_API_BASE_URL)
+ 
 
 export function resolverUrlImagen(ruta) {
   return /^\/api\/v1\/imagen-producto\/archivo\/[0-9a-f-]+\.bmp$/.test(ruta) ? baseUrl + ruta : ruta;
