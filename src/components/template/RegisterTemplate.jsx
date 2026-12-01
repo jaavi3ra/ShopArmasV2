@@ -19,6 +19,9 @@ export function RegisterTemplate({
   onSubmit,
   onTabChange,
   message = "",
+  messageError = false,
+  pending = false,
+  nameError = "",
   emailError = "",
   passwordError = "",
   confirmPasswordError = ""
@@ -51,6 +54,7 @@ export function RegisterTemplate({
             value={name}
             onChange={onNameChange}
             autoComplete="name"
+            error={nameError}
             
           />
 
@@ -88,12 +92,13 @@ export function RegisterTemplate({
           <Boton
             type="submit"
             className="auth-submit"
+            disabled={pending}
           >
-            CREAR CUENTA
+            {pending ? "Creando cuenta…" : "CREAR CUENTA"}
           </Boton>
 
           {message && (
-            <div className="auth-message">
+            <div className="auth-message" role={messageError ? "alert" : "status"}>
               {message}
             </div>
           )}

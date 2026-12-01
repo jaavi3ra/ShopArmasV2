@@ -12,11 +12,15 @@
   padding: 32px;
 
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 202px minmax(0, 1fr);
   align-items: start;
-  gap: 32px;
+  gap: 50px;
 
   box-sizing: border-box;
+}
+
+.home-template.home-template-sin-filtros {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .home-template .filter-section {
@@ -40,6 +44,17 @@
 
 .home-template .catalog-header h2 {
   margin: 5px 0 0;
+  color: #fff;
+  font-family: var(--heading, system-ui, sans-serif);
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.home-template-sin-filtros .catalog-header h2 {
+  font-family: "Anton", Impact, sans-serif;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: uppercase;
 }
 
 .home-template .stock-note {

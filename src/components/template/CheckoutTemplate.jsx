@@ -1,201 +1,88 @@
-
-import { Input } from "../atomic/Input";
-import { Boton } from "../atomic/Boton";
-import { Divider } from "../atomic/Divider";
-import { EyebrowText } from "../atomic/Etiqueta";
-import { NavLink } from "../atomic/Link";
-
+import { Link } from "react-router-dom";
+import { claveCarrito } from "../../data/carrito";
 import "../../styles/pages/checkoutPage.css";
 
-export function CheckoutTemplate({
-  datos,
-  onNombreChange,
-  onCorreoChange,
-  onTelefonoChange,
-  onDireccionChange,
-  onComunaChange,
-  onEntregaChange,
-  onPagoChange,
-  onSubmit,
-  productos,
-  total,
-  formatoPrecio,
-}) {
-  return (
-    <main id="checkout-content">
-      <h2>FINALIZAR COMPRA</h2>
+const monto = (valor) => "$" + Number(valor).toLocaleString("es-CL", { maximumFractionDigits: 2 });
+const direccionTexto = (direccion) =>
+  [direccion.calle + " " + direccion.numero, direccion.departamento, direccion.comuna]
+    .filter(Boolean).join(", ");
 
-      <div id="contenedor-checkout">
-        <form id="datos-compra" onSubmit={onSubmit}>
-          <h3>DATOS DE ENTREGA</h3>
+function Resumen({ carrito, compra, metodo }) {
+  const precios = new Map(compra?.productos.map((item) => [item.idProducto, item]));
+  const lineas = carrito.map((producto) => {
+    const actual = precios.get(producto.idProducto);
+    const precio = actual?.precioUnitario ?? producto.price;
+    return <div className="producto-checkout" key={claveCarrito(producto)}>
+      {producto.image && <img src={producto.image} alt="" width="48" height="48" />}
+      <span>{producto.name} × {producto.quantity}</span>
+      <span>{monto(precio)} c/u</span>
+      <strong>{monto(actual?.subtotal ?? producto.quantity * precio)}</strong>
+    </div>;
+  });
+  const subtotal = compra?.subtotal ?? carrito.reduce((total, p) => total + p.price * p.quantity, 0);
+  const costo = compra?.envio.costo ?? metodo?.costo ?? 0;
+  return <aside id="resumen-checkout">
+    <h3>RESUMEN DEL PEDIDO</h3>
+    <div id="productos-checkout">{lineas.length ? lineas : <p>Tu carrito está vacío.</p>}</div>
+    <div className="linea-checkout"><span>Subtotal</span><span>{monto(subtotal)}</span></div>
+    <div className="linea-checkout"><span>Envío</span><span>{monto(costo)}</span></div>
+    <div className="linea-checkout total-checkout"><span>Total</span><strong>{monto(compra?.total ?? Number(subtotal) + Number(costo))}</strong></div>
+    <p>{compra ? "Precios y disponibilidad verificados por el servidor." : "Importes estimados. Revisa el resumen antes de confirmar."}</p>
+  </aside>;
+}
 
-          <div className="campo-formulario">
-            <label>Nombre completo</label>
-            <Input
-              type="text"
-              placeholder="Ingrese su nombre"
-              value={datos.nombre}
-              onChange={onNombreChange}
-              className="checkout-input"
-            />
-          </div>
-
-          <div className="campo-formulario">
-            <label>Correo electrónico</label>
-            <Input
-              type="email"
-              placeholder="Ingrese su correo"
-              value={datos.correo}
-              onChange={onCorreoChange}
-              className="checkout-input"
-            />
-          </div>
-
-          <div className="campo-formulario">
-            <label>Teléfono</label>
-            <Input
-              type="tel"
-              placeholder="Ingrese su teléfono"
-              value={datos.telefono}
-              onChange={onTelefonoChange}
-              className="checkout-input"
-            />
-          </div>
-
-          <h3>TIPO DE ENTREGA</h3>
-
-          <div className="opciones">
-            <label>
-              <input
-                type="radio"
-                name="entrega"
-                value="despacho"
-                checked={datos.entrega === "despacho"}
-                onChange={onEntregaChange}
-              />
-              Despacho a domicilio
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                name="entrega"
-                value="retiro"
-                checked={datos.entrega === "retiro"}
-                onChange={onEntregaChange}
-              />
-              Retiro en tienda
-            </label>
-          </div>
-
-          {datos.entrega === "despacho" && (
-            <div id="datos-despacho">
-              <div className="campo-formulario">
-                <label>Dirección</label>
-                <Input
-                  type="text"
-                  placeholder="Ingrese su dirección"
-                  value={datos.direccion}
-                  onChange={onDireccionChange}
-                  className="checkout-input"
-                />
-              </div>
-
-              <div className="campo-formulario">
-                <label>Comuna</label>
-                <Input
-                  type="text"
-                  placeholder="Ingrese su comuna"
-                  value={datos.comuna}
-                  onChange={onComunaChange}
-                  className="checkout-input"
-                />
-              </div>
-            </div>
-          )}
-
-          <h3>MEDIO DE PAGO</h3>
-
-          <div className="opciones">
-            <label>
-              <input
-                type="radio"
-                name="pago"
-                value="tarjeta"
-                checked={datos.pago === "tarjeta"}
-                onChange={onPagoChange}
-              />
-              Tarjeta de crédito/débito
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                name="pago"
-                value="transferencia"
-                checked={datos.pago === "transferencia"}
-                onChange={onPagoChange}
-              />
-              Transferencia bancaria
-            </label>
-          </div>
-
-          <Boton className="checkout-submit">
-            CONFIRMAR COMPRA
-          </Boton>
-        </form>
-
-        <aside id="resumen-checkout">
-          <h3>RESUMEN DE COMPRA</h3>
-
-          <div id="productos-checkout">
-            {productos.length === 0 ? (
-              <p>No hay productos en el carrito.</p>
-            ) : (
-              productos.map((producto) => (
-                <div className="producto-checkout" key={producto.id}>
-                  <span>
-                    {producto.nombre} x{producto.cantidad}
-                  </span>
-
-                  <span>
-                    {formatoPrecio(
-                      producto.precio * producto.cantidad
-                    )}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-
-          <Divider />
-
-          <div className="linea-checkout">
-            <span>Subtotal</span>
-            <span>{formatoPrecio(total)}</span>
-          </div>
-
-          <div className="linea-checkout">
-            <span>Envío</span>
-            <span>$0</span>
-          </div>
-
-          <Divider />
-
-          <div className="linea-checkout total-checkout">
-            <span>TOTAL</span>
-            <span>{formatoPrecio(total)}</span>
-          </div>
-
-          <p className="checkout-summary-note">
-            El pago y el envío se confirmarán al finalizar el pedido.
-          </p>
-        </aside>
-      </div>
-
-      <div className="checkout-back">
-        <NavLink to="/cart" text="← VOLVER AL CARRITO" />
-      </div>
-    </main>
-  );
+export function CheckoutTemplate({ carrito, referencias, idDireccion, idMetodo, metodo,
+  onDireccion, onMetodo, error, ocupado, listo, cotizacion, reintento, venta, onSubmit }) {
+  if (venta) {
+    const { compra } = venta;
+    return <main id="checkout-content">
+      <h2>Compra registrada</h2>
+      <p>Pedido #{venta.idVenta} · Estado: {venta.estado}</p>
+      {venta.fecha && <p>Fecha: {new Date(venta.fecha).toLocaleString("es-CL")}</p>}
+      <ul>{compra.productos.map((p) => <li key={p.idProducto}>
+        {p.nombre} × {p.cantidad} · {monto(p.precioUnitario)} c/u · {monto(p.subtotal)}
+      </li>)}</ul>
+      <p>Entrega: {compra.envio.nombre}{compra.direccion && " · " + direccionTexto(compra.direccion)}</p>
+      <p>Total registrado: {monto(compra.total)}</p>
+      <p>Pedido registrado sin cobro.</p>
+      <Link to="/home">Volver al catálogo</Link>
+    </main>;
+  }
+  return <main id="checkout-content">
+    <h2>FINALIZAR COMPRA</h2>
+    <div id="contenedor-checkout">
+      <form id="datos-compra" onSubmit={onSubmit}>
+        <h3>ENTREGA</h3>
+        {!referencias && !error && <p role="status">Cargando opciones de entrega…</p>}
+        {error && <p role="alert">{error}</p>}
+        {referencias && <>
+          <label className="campo-formulario">Método de envío
+            <select className="checkout-input" value={idMetodo} disabled={ocupado} onChange={(e) => onMetodo(e.target.value)}>
+              <option value="">Selecciona un método</option>
+              {referencias.metodos.map((item) => <option key={item.idMetodoEnvio} value={item.idMetodoEnvio}>
+                {item.nombre} · {monto(item.costo)}
+              </option>)}
+            </select>
+          </label>
+          {!referencias.metodos.length && <p>No hay métodos de envío disponibles.</p>}
+          {metodo?.requiereDireccion && <label className="campo-formulario">Dirección de entrega
+            <select className="checkout-input" value={idDireccion} disabled={ocupado} onChange={(e) => onDireccion(e.target.value)}>
+              <option value="">Selecciona una dirección</option>
+              {referencias.direcciones.map((item) => <option key={item.idDireccion} value={item.idDireccion}>
+                {direccionTexto(item)}
+              </option>)}
+            </select>
+          </label>}
+          {!referencias.direcciones.length && <p><Link to="/direcciones">Agregar dirección</Link></p>}
+        </>}
+        {carrito.some((p) => !p.idProducto) && <p>Vuelve a agregar desde el catálogo los productos antiguos sin ID.</p>}
+        <p>El pedido se registra sin cobro.</p>
+        <button type="submit" className="checkout-submit" disabled={!listo || ocupado}>
+          {ocupado ? "Procesando…" : reintento ? "Reintentar confirmación" : cotizacion ? "Confirmar compra" : "Revisar pedido"}
+        </button>
+      </form>
+      <Resumen carrito={carrito} compra={cotizacion} metodo={metodo} />
+    </div>
+    <div className="checkout-back"><Link to="/cart">Volver al carrito</Link></div>
+  </main>;
 }

@@ -15,6 +15,8 @@ export function LoginTemplate({
   onSubmit,
   onTabChange,
   message = "",
+  messageError = false,
+  pending = false,
   emailError = "",
   passwordError = "",
 }) {
@@ -59,12 +61,12 @@ export function LoginTemplate({
             error={passwordError}
           />
 
-          <Boton type="submit" className="auth-submit" >
-            ENTRAR
+          <Boton type="submit" className="auth-submit" disabled={pending}>
+            {pending ? "Ingresando…" : "ENTRAR"}
           </Boton>
 
           {message && (
-            <div className="auth-message">
+            <div className="auth-message" role={messageError ? "alert" : "status"}>
               {message}
             </div>
           )}

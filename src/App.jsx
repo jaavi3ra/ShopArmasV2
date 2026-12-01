@@ -8,41 +8,28 @@ import { Header } from "./components/organism/header";
 import { Footer } from "./components/organism/footer";
 
 import { Routes, Route } from "react-router-dom";
+import { About } from "./pages/about";
 import { Home } from "./pages/home";
 import { Login } from "./pages/login";
 import { Stash } from "./pages/stash";
+import { Direcciones } from "./pages/direcciones";
 import { Product } from "./pages/product";
 import { Admin } from './pages/admin';
+import { agregarProductoAlCarrito, cargarCarrito } from "./data/carrito";
 import { Cart } from "./pages/cart";
 import { Checkout } from "./pages/checkout";
+import { AuthProvider } from "./auth/AuthContext";
+import { RequireAuth } from "./auth/RequireAuth";
+import { FavoritesProvider } from "./favorites/FavoritesContext";
 
-function App() {
-  const [carrito, setCarrito] = useState(() => {
-  const carritoGuardado = localStorage.getItem("carrito");
-
-  return carritoGuardado ? JSON.parse(carritoGuardado) : [];
-});
+function ShopRoutes() {
+  const [carrito, setCarrito] = useState(cargarCarrito);
   useEffect(() => {
     localStorage.setItem("carrito", JSON.stringify(carrito));
   }, [carrito]);
   function agregarAlCarrito(producto) {
-
-  setCarrito((carritoActual) => {
-    const productoExistente = carritoActual.find(
-      (item) => item.id === producto.id
-    );
-
-    if (productoExistente) {
-      return carritoActual.map((item) =>
-        item.id === producto.id
-          ? { ...item, quantity: item.quantity + 1 }
-          : item
-      );
-    }
-
-    return [...carritoActual, { ...producto, quantity: 1 }];
-  });
-}
+    setCarrito((actual) => agregarProductoAlCarrito(actual, producto));
+  }
 
   return (
     <>
@@ -58,16 +45,20 @@ function App() {
           <Route path="/home" element={
               <Home agregarAlCarrito={agregarAlCarrito} carrito={carrito}/>
             }/>
+          <Route path="/about" element={<About />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/stash" element={<Stash />} />
+          <Route element={<RequireAuth />}>
+            <Route path="/stash" element={<Stash agregarAlCarrito={agregarAlCarrito} />} />
+            <Route path="/direcciones" element={<Direcciones />} />
+            <Route path="/checkout" element={<Checkout carrito={carrito} setCarrito={setCarrito} />} />
+          </Route>
           <Route path="/cart" element={
               <Cart carrito={carrito} setCarrito={setCarrito}/>
             }/>
-          <Route path="/checkout" element={
-              <Checkout carrito={carrito} setCarrito={setCarrito}/>
-            }/>
           <Route path="/product/:id" element={<Product agregarAlCarrito={agregarAlCarrito} />}/>
-          <Route path="/admin" element={<Admin />} />
+          <Route element={<RequireAuth role="Administrador" />}>
+            <Route path="/admin" element={<Admin />} />
+          </Route>
         </Routes>
         <main className="main-content"></main>
         <Footer />
@@ -76,4 +67,12 @@ function App() {
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <AuthProvider>
+      <FavoritesProvider>
+        <ShopRoutes />
+      </FavoritesProvider>
+    </AuthProvider>
+  );
+}
