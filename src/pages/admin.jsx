@@ -32,7 +32,7 @@ function payload(producto) {
   return datos;
 }
 
-function FormularioProducto({ inicial, referencias, ocupado, guardar, cancelar }) {
+function FormularioProducto({ inicial, referencias, guardar }) {
   const [datos, setDatos] = useState(inicial);
   const { categorias, subcategorias, estados } = referencias;
   const referenciasValidas = subcategorias.length > 0 && estados.length > 0;
@@ -51,7 +51,7 @@ function FormularioProducto({ inicial, referencias, ocupado, guardar, cancelar }
   }
 
   return (
-    <form className="admin-form" onSubmit={enviar}>
+    <form id="admin-product-form" className="admin-form" onSubmit={enviar}>
       {campos.map(([campo, etiqueta, props]) => (
         <label className="admin-field" key={campo}>
           {etiqueta}
@@ -82,22 +82,39 @@ function FormularioProducto({ inicial, referencias, ocupado, guardar, cancelar }
           {estados.map((item) => <option key={item.idEstadoArma} value={item.idEstadoArma}>{item.nombreEstado}</option>)}
         </select>
       </label>
-      <label><input name="esDrop" type="checkbox" checked={datos.esDrop} onChange={cambiar} /> Es drop</label>
+      <label className="admin-drop-field"><input name="esDrop" type="checkbox" checked={datos.esDrop} onChange={cambiar} /> Es drop</label>
       {!referenciasValidas && <p role="alert">Se requiere al menos una subcategoría y un estado para guardar productos.</p>}
-      <div className="admin-form-actions">
-        <button className="admin-btn" disabled={ocupado || !referenciasValidas}>
-          {inicial.idProducto ? "Guardar cambios" : "Crear producto"}
-        </button>
-        <button type="button" className="admin-btn secondary" disabled={ocupado} onClick={cancelar}>Cancelar</button>
-      </div>
     </form>
   );
+}
+
+async function convertirImagenWebp(archivo) {
+  if (archivo.type === "image/webp") return archivo;
+
+  const imagen = await createImageBitmap(archivo);
+  try {
+    const escala = Math.min(1, 4096 / Math.max(imagen.width, imagen.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(imagen.width * escala));
+    canvas.height = Math.max(1, Math.round(imagen.height * escala));
+    const contexto = canvas.getContext("2d");
+    if (!contexto) throw new Error("No se pudo iniciar Canvas.");
+
+    contexto.drawImage(imagen, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolver) => canvas.toBlob(resolver, "image/webp", 0.9));
+    if (blob?.type !== "image/webp") throw new Error("No se pudo exportar a WebP.");
+
+    const nombre = archivo.name.replace(/\.[^.]+$/, "") + ".webp";
+    return new File([blob], nombre, { type: "image/webp" });
+  } finally {
+    imagen.close();
+  }
 }
 
 function FormularioImagen({ imagen, ocupado, guardar, cancelar }) {
   const [url, setUrl] = useState(imagen?.urlImagen ?? "");
   const [principal, setPrincipal] = useState(imagen?.imagenPrincipal ?? false);
-  const [archivo, setArchivo] = useState(null);
+  const [archivo, setArchivo] = useState(imagen?.archivo ?? null);
   const [vista, setVista] = useState("");
   useEffect(() => {
     if (!archivo) {
@@ -109,30 +126,32 @@ function FormularioImagen({ imagen, ocupado, guardar, cancelar }) {
     return () => URL.revokeObjectURL(urlLocal);
   }, [archivo]);
   const [error, setError] = useState(false);
+  const ruta = url.trim();
+  const vistaPrevia = archivo ? vista : referenciaImagenValida(ruta) ? resolverUrlImagen(ruta) : "";
   return (
-    <form className="admin-form" onSubmit={(evento) => {
+    <form className="admin-form admin-image-form" onSubmit={(evento) => {
       evento.preventDefault();
-      if (!archivo && !referenciaImagenValida(url.trim())) return setError(true);
+      if (!archivo && !referenciaImagenValida(ruta)) return setError(true);
       setError(false);
-      guardar(archivo ? { archivo, imagenPrincipal: principal } : { urlImagen: url.trim(), imagenPrincipal: principal });
+      guardar(archivo ? { archivo, imagenPrincipal: principal } : { urlImagen: ruta, imagenPrincipal: principal });
     }}>
       <label className="admin-field">Referencia de imagen
         <input required={!archivo} disabled={Boolean(archivo) || ocupado} maxLength={500} value={url} onChange={(evento) => { setUrl(evento.target.value); setError(false); }} />
       </label>
       <label className="admin-field">Archivo WEBP
-        <input type="file" accept="image/webp,.webp" disabled={ocupado} onChange={(evento) => {
+        <input type="file" accept="image/webp,image/jpeg,image/png,.webp,.jpg,.jpeg,.png" disabled={ocupado || ruta.length > 0} onChange={(evento) => {
           setArchivo(evento.target.files[0] ?? null);
           setError(false);
         }} />
       </label>
-      {vista && <div className="admin-product-image"><img src={vista} alt="Vista previa WEBP" /></div>}
-      {archivo && ocupado && <p role="status">Subiendo y convirtiendo a BMP…</p>}
-      <label><input type="checkbox" checked={principal} onChange={(evento) => setPrincipal(evento.target.checked)} /> Imagen principal</label>
-      {error && <p role="alert">Ingresa una URL HTTP(S) o una ruta que comience con /.</p>}
-      <div className="admin-form-actions">
+      <div className="admin-form-actions admin-image-actions">
         <button className="admin-btn" disabled={ocupado}>Guardar imagen</button>
         <button type="button" className="admin-btn secondary" disabled={ocupado} onClick={cancelar}>Cancelar imagen</button>
       </div>
+      <label className="admin-image-primary"><input type="checkbox" checked={principal} onChange={(evento) => setPrincipal(evento.target.checked)} /> Imagen principal</label>
+      {vistaPrevia && <div className="admin-product-image"><img src={vistaPrevia} alt="Vista previa de imagen" /></div>}
+      {archivo && ocupado && <p role="status">Procesando y convirtiendo imagen a WebP…</p>}
+      {error && <p role="alert">Ingresa una URL HTTP(S) o una ruta que comience con /.</p>}
     </form>
   );
 }
@@ -148,7 +167,7 @@ export function Admin() {
   const [confirmacion, setConfirmacion] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [producto, setProducto] = useState(null);
-  const [imagenes, setImagenes] = useState(null);
+  const [imagenPendiente, setImagenPendiente] = useState(null);
   const [imagen, setImagen] = useState(null);
   const bloqueo = useRef(false);
 
@@ -198,16 +217,16 @@ export function Admin() {
 
   function abrirProducto(id) {
     operar(async () => {
-      const [detalle, adjuntos] = await Promise.all([api.consultarProducto(id), api.listarImagenes(id)]);
+      const detalle = await api.consultarProducto(id);
       setProducto(detalle);
-      setImagenes(adjuntos);
+      setImagenPendiente(null);
       setImagen(null);
     });
   }
 
   function cerrarFormulario() {
     setProducto(null);
-    setImagenes(null);
+    setImagenPendiente(null);
     setImagen(null);
     setError("");
   }
@@ -222,8 +241,15 @@ export function Admin() {
       } else {
         const creado = await api.crearProducto(datos);
         setProducto(creado);
-        setImagenes([]);
-        setConfirmacion("Producto creado. Ya puedes asociar imágenes.");
+        setConfirmacion("Producto creado.");
+        await cargarLista();
+        if (imagenPendiente) {
+          setImagen(imagenPendiente);
+          await persistirImagen(creado.idProducto, imagenPendiente);
+          setImagenPendiente(null);
+          setConfirmacion("Producto e imagen guardados.");
+        }
+        setImagen(null);
       }
       await cargarLista();
     });
@@ -241,36 +267,46 @@ export function Admin() {
 
   function guardarImagen(datos) {
     operar(async () => {
-      const cuerpo = { ...datos, idProducto: producto.idProducto };
-      const guardada = datos.archivo
-        ? await api.subirImagen({ ...cuerpo, idImagen: imagen.idImagen })
-        : imagen.idImagen
-        ? await api.editarImagen(imagen.idImagen, cuerpo)
-        : await api.crearImagen(cuerpo);
-      setImagenes((prev) => [...prev.filter((item) => item.idImagen !== guardada.idImagen), guardada]
-        .sort((a, b) => Number(b.imagenPrincipal) - Number(a.imagenPrincipal) || a.idImagen - b.idImagen));
+      let datosPreparados = datos;
+      if (datos.archivo) {
+        try {
+          const archivo = await convertirImagenWebp(datos.archivo);
+          datosPreparados = { ...datos, archivo };
+        } catch {
+          setError("No se pudo preparar la imagen. Selecciona un archivo JPG, PNG o WebP válido.");
+          return;
+        }
+      }
+
+      if (!producto.idProducto) {
+        setImagenPendiente(datosPreparados);
+        setImagen(null);
+        setConfirmacion("La imagen se guardará al crear el producto.");
+        return;
+      }
+
+      await persistirImagen(producto.idProducto, datosPreparados, imagen?.idImagen);
+      setImagenPendiente(null);
       setImagen(null);
       setConfirmacion("Imagen guardada.");
       await cargarLista();
     });
   }
 
-  function quitarImagen(item) {
-    if (!window.confirm("¿Quieres eliminar esta referencia de imagen?")) return;
-    operar(async () => {
-      await api.eliminarImagen(item.idImagen);
-      setImagenes((prev) => prev.filter((elemento) => elemento.idImagen !== item.idImagen));
-      if (imagen?.idImagen === item.idImagen) setImagen(null);
-      setConfirmacion("Imagen eliminada.");
-      await cargarLista();
-    });
+  function persistirImagen(idProducto, datos, idImagen) {
+    const { archivo, imagenPrincipal, urlImagen } = datos;
+    if (archivo) return api.subirImagen({ archivo, imagenPrincipal, idProducto, idImagen });
+
+    const cuerpo = { urlImagen, imagenPrincipal, idProducto };
+    return idImagen == null ? api.crearImagen(cuerpo) : api.editarImagen(idImagen, cuerpo);
   }
 
   const nueva = () => { cerrarFormulario(); setProducto(vacio); setConfirmacion(""); };
   return (
     <AdminTemplate>
       <aside className="admin-sidebar">
-        <h2 className="admin-logo">ShopArmas</h2>
+        <p className="admin-logo">ShopArmas</p>
+        <h1 className="admin-title">Administrador</h1>
         <nav className="admin-menu">
           <button disabled={ocupado} type="button" onClick={cerrarFormulario}>Productos</button>
           <button disabled={ocupado} type="button" onClick={nueva}>Agregar producto</button>
@@ -281,32 +317,29 @@ export function Admin() {
         </nav>
       </aside>
       <section className="admin-content">
-        <header className="admin-header"><h1>Administrador</h1></header>
         {ocupado && <p role="status">Procesando…</p>}
         {error && <p role="alert">{error}</p>}
         {confirmacion && <p role="status">{confirmacion}</p>}
         {errorReferencias && <p role="alert">{errorReferencias} <button type="button" onClick={() => cargarReferencias()}>Reintentar referencias</button></p>}
         {producto ? (
           <section className="admin-panel">
-            <h2>{producto.idProducto ? "Editar producto" : "Agregar producto"}</h2>
+            <h2 className="admin-editor-title">{producto.idProducto ? "Editar producto" : "Agregar producto"}</h2>
             {referencias ? <FormularioProducto key={producto.idProducto ?? "nuevo"} inicial={producto}
-              referencias={referencias} ocupado={ocupado} guardar={guardarProducto} cancelar={cerrarFormulario} />
+              referencias={referencias} guardar={guardarProducto} />
               : !errorReferencias && <p role="status">Cargando referencias…</p>}
-            {imagenes && <section>
-              <h3>Imágenes del producto</h3>
-              {imagenes.length === 0 && <p>Sin imágenes registradas.</p>}
-              <ul>{imagenes.map((item) => <li key={item.idImagen}>
-                {resolverUrlImagen(item.urlImagen) !== item.urlImagen && (
-                  <div className="admin-product-image"><img src={resolverUrlImagen(item.urlImagen)} alt="Imagen BMP del producto" /></div>
-                )}
-                {item.urlImagen} {item.imagenPrincipal && "(principal)"}
-                <button type="button" disabled={ocupado} onClick={() => setImagen(item)}>Editar imagen</button>
-                <button type="button" disabled={ocupado} onClick={() => quitarImagen(item)}>Eliminar imagen</button>
-              </li>)}</ul>
-              {imagen ? <FormularioImagen key={imagen.idImagen ?? "nueva"} imagen={imagen}
+            <section aria-label="Imagen del producto">
+              {imagen ? <FormularioImagen imagen={imagen}
                 ocupado={ocupado} guardar={guardarImagen} cancelar={() => setImagen(null)} />
-                : <button type="button" className="admin-btn" disabled={ocupado} onClick={() => setImagen({})}>Agregar imagen</button>}
-            </section>}
+                : <button type="button" className="admin-btn" disabled={ocupado}
+                    onClick={() => setImagen(imagenPendiente ?? {})}>Agregar imagen</button>}
+            </section>
+            {referencias && <div className="admin-form-actions admin-product-actions">
+              <button type="submit" form="admin-product-form" className="admin-btn"
+                disabled={ocupado || !referencias.subcategorias.length || !referencias.estados.length}>
+                {producto.idProducto ? "Guardar cambios" : "Crear producto"}
+              </button>
+              <button type="button" className="admin-btn secondary" disabled={ocupado} onClick={cerrarFormulario}>Cancelar</button>
+            </div>}
           </section>
         ) : (
           <section className="admin-panel">

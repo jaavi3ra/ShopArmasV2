@@ -123,7 +123,8 @@ describe("Favoritos en React", () => {
     fireEvent.click(await buttonReady(addLabel));
     await buttonReady(removeLabel);
     clickLink("FAVORITOS");
-    expect(await screen.findByRole("link", { name: /Producto Stash/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Producto Stash" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "AGREGAR" })).toBeTruthy();
     expect(calls("POST").length).toBe(1);
   });
 

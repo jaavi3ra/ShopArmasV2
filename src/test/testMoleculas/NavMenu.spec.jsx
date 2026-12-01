@@ -7,7 +7,7 @@ describe("NavMenu", () => {
     it("renderiza los enlaces del menú", () => {
         render(<MemoryRouter><NavMenu /></MemoryRouter>);
         expect(screen.getByText("SHOP")).toBeTruthy();
-        expect(screen.getByText("DROPS")).toBeTruthy();
+        expect(screen.queryByText("DROPS")).toBeNull();
         expect(screen.getByText("ABOUT")).toBeTruthy();
         expect(screen.getByText("LOGIN")).toBeTruthy();
     });

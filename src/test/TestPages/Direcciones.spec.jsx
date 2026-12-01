@@ -1,6 +1,6 @@
 import React, { StrictMode } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter } from "react-router-dom";
 import App from "../../App";
 import { sessionTokenKey } from "../../services/apiClient";
 import { listarComunas } from "../../services/comunas";
@@ -25,9 +25,9 @@ const respuesta = (data, status = 200) => ({
   ok: status < 400, status, json: jasmine.createSpy("json").and.resolveTo(data),
 });
 
-function abrir(path = "/direcciones", token = tokenA, estricto = false) {
+function abrir(path = "/direcciones", token = tokenA, estricto = false, accesoDirecto = false) {
   if (token) sessionStorage.setItem(sessionTokenKey, token);
-  const app = <MemoryRouter initialEntries={[path]}><App /></MemoryRouter>;
+  const app = <MemoryRouter initialEntries={[path]}><App />{accesoDirecto && <Link to="/direcciones">Abrir ruta de direcciones</Link>}</MemoryRouter>;
   return render(estricto ? <StrictMode>{app}</StrictMode> : app);
 }
 
@@ -225,13 +225,14 @@ describe("Mis direcciones", () => {
   it("descarta una respuesta tardía de A después de logout y login de B", async () => {
     const pendiente = diferida();
     direcciones = (auth) => auth.endsWith(tokenA) ? pendiente.promesa : respuesta(coleccion("direccionDTOList", [itemB]));
-    abrir();
+    abrir("/direcciones", tokenA, false, true);
     await screen.findByText("Cargando direcciones…");
     pulsar("Cerrar sesión");
     fireEvent.click(await screen.findByRole("link", { name: "LOGIN" }));
     iniciarComoB();
     expect(await screen.findByText("Cuenta B")).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "Mis direcciones" }));
+    expect(screen.queryByRole("link", { name: "Mis direcciones" })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "Abrir ruta de direcciones" }));
     expect(await screen.findByRole("heading", { name: "Los Olivos 12B" })).toBeTruthy();
     await act(async () => pendiente.resolver(respuesta(coleccion("direccionDTOList", [direccion]))));
     expect(screen.queryByRole("heading", { name: "Los Álamos 12B" })).toBeNull();

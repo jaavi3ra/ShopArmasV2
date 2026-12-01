@@ -87,6 +87,30 @@ describe("Catálogo REST", () => {
     expect(window.fetch.calls.count()).toBe(1);
   });
 
+  it("filtra las tarjetas por la categoría de su subcategoría y restaura Todos", async () => {
+    const rifle = { ...producto, idProducto: 13, slug: "rifle-de-prueba", nombreProducto: "Rifle de prueba", idSubcategoria: 22 };
+    window.fetch.and.callFake(async (url) => {
+      const colecciones = {
+        categoria: { categoriaDTOList: [{ idCategoria: 1, nombreCategoria: "Pistolas" }, { idCategoria: 2, nombreCategoria: "Rifles" }] },
+        subcategoria: { subcategoriaDTOList: [{ idSubcategoria: 11, idCategoria: 1 }, { idSubcategoria: 22, idCategoria: 2 }] },
+        catalogo: { productoDTOList: [{ ...producto, idSubcategoria: 11 }, rifle] },
+      };
+      return { ok: true, json: async () => ({ _links: { self: { href: url } }, _embedded: colecciones[url.split("/").pop()] }) };
+    });
+
+    abrir("/home");
+    expect(await screen.findByRole("heading", { name: rifle.nombreProducto })).toBeTruthy();
+    const filtro = await screen.findByRole("button", { name: "Rifles" });
+    fireEvent.click(filtro);
+    expect(filtro.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("heading", { name: producto.nombreProducto })).toBeNull();
+    expect(screen.getByText("1 artículos en stock")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Todos" }));
+    expect(screen.getByRole("heading", { name: producto.nombreProducto })).toBeTruthy();
+    expect(screen.getByText("2 artículos en stock")).toBeTruthy();
+  });
+
+
   it("muestra un catálogo vacío", async () => {
     window.fetch.and.resolveTo({ ok: true, json: async () => ({ _links: { self: { href: "/api/v1/catalogo" } } }) });
     abrir("/home");

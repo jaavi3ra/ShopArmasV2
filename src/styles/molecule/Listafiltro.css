@@ -1,28 +1,30 @@
- .filtros {
-  position: absolute;
-  align-self: flex-start;
+.filtros {
   border: 1px solid var(--border);
   backdrop-filter: blur(8px);
-  z-index: 10;
 }
-ul {
+.filtros ul {
   list-style-type: none;
   margin: 0;
   padding: 0;
-  width: 200px;
+  width: 100%;
   background: rgba(21, 21, 28, .74);
 }
 
-li  {
+.filtros li {
   display: block;
   color: inherit;
-  padding: 8px 16px;
   text-decoration: none;
   border-bottom: 1px solid rgba(255, 255, 255, .06);
 }
 
-/* Cambia el color del enlace y del fondo al pasar el cursor */
-li a:hover {
-  background-color: #555555;
-  color: white;
+.filtros .filter-link {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+}
+
+.filtros .filter-link:hover,
+.filtros .filter-link:focus-visible {
+  background: rgba(255, 255, 255, .06);
 }

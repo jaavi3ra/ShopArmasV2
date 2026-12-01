@@ -16,6 +16,7 @@ export function FiltroLink({ text, value, active=false, onClick }) {
     <button
       type="button"
       className={`filter-link ${active ? "filter-link--active" : ""}`}
+      aria-pressed={active}
       onClick={() => onClick(value)}
     >
       {text}

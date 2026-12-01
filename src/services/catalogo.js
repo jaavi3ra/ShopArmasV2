@@ -19,6 +19,30 @@ export async function listarCatalogo(signal) {
   return productos.map(adaptarProducto);
 }
 
+export async function listarFiltrosCatalogo(signal) {
+  const [categorias, subcategorias] = await Promise.all([
+    getHal("/api/v1/categoria", signal),
+    getHal("/api/v1/subcategoria", signal),
+  ]);
+
+  const listaCategorias = categorias?._embedded?.categoriaDTOList;
+  const listaSubcategorias = subcategorias?._embedded?.subcategoriaDTOList;
+  if (!categorias?._links?.self || !subcategorias?._links?.self ||
+      (categorias._embedded != null && !Array.isArray(listaCategorias)) ||
+      (subcategorias._embedded != null && !Array.isArray(listaSubcategorias))) {
+    throw new Error("Las categorías del catálogo no tienen el formato HAL esperado.");
+  }
+
+  return {
+    categorias: (listaCategorias ?? [])
+      .slice()
+      .sort((a, b) => a.idCategoria - b.idCategoria)
+      .map(({ idCategoria, nombreCategoria }) => ({ value: idCategoria, text: nombreCategoria })),
+    categoriaPorSubcategoria: new Map((listaSubcategorias ?? [])
+      .map(({ idSubcategoria, idCategoria }) => [idSubcategoria, idCategoria])),
+  };
+}
+
 export async function obtenerDetallePorSlug(slug, signal) {
   const catalogo = await listarCatalogo(signal);
   const producto = catalogo.find((item) => item.slug === slug);

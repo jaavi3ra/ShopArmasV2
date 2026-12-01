@@ -1,67 +1,58 @@
 import React, { useEffect, useState } from "react";
 import { FavoriteButton } from "../components/molecule/FavoriteButton";
-import { ProductRelacionado } from "../components/molecule/ProductRelacionado";
+import { ProductCard } from "../components/organism/CardProducto";
+import { HomeTemplate } from "../components/template/HomeTemplate";
 import { useFavorites } from "../favorites/FavoritesContext";
 import { listarCatalogo } from "../services/catalogo";
-import "../styles/pages/product.css";
 
-function StashList({ items }) {
-  const [catalog, setCatalog] = useState(null);
-  const [error, setError] = useState(false);
-  const shouldLoad = items.size > 0 || catalog !== null || error;
+export function Stash({ agregarAlCarrito }) {
+  const favorites = useFavorites();
+  const [catalogo, setCatalogo] = useState(null);
+  const [errorCatalogo, setErrorCatalogo] = useState(false);
+  const cantidad = favorites?.items.size ?? 0;
+  const consultarCatalogo = cantidad > 0 && !favorites.loading && !favorites.error;
 
   useEffect(() => {
-    if (!shouldLoad) return;
+    if (!consultarCatalogo) return;
+
     const controller = new AbortController();
     listarCatalogo(controller.signal).then(
-      (products) => {
+      (productos) => {
         if (!controller.signal.aborted) {
-          setCatalog(new Map(products.map((product) => [product.idProducto, product])));
+          setCatalogo(new Map(productos.map((producto) => [producto.idProducto, producto])));
+          setErrorCatalogo(false);
         }
       },
-      () => { if (!controller.signal.aborted) setError(true); },
+      () => { if (!controller.signal.aborted) setErrorCatalogo(true); },
     );
-    return () => controller.abort();
-  }, [shouldLoad]);
 
-  if (!items.size) return <p>Aún no tienes favoritos.</p>;
-  if (error) return <p role="alert">No se pudo cargar el catálogo de favoritos.</p>;
-  if (!catalog) return <p role="status">Cargando productos favoritos…</p>;
+    return () => controller.abort();
+  }, [consultarCatalogo]);
 
   return (
-    <ul className="productos-relacionados-grid stash-products">
-      {[...items.keys()].map((idProducto) => {
-        const product = catalog.get(idProducto);
-        return (
-          <li key={idProducto}>
-            {product ? (
-              <>
-                <ProductRelacionado product={product} />
-                <p>${product.price.toLocaleString("es-CL")}</p>
-              </>
-            ) : <p>Producto no disponible</p>}
-            <FavoriteButton idProducto={idProducto} name={product?.name ?? `producto ${idProducto}`} inline />
-          </li>
+    <HomeTemplate
+      mostrarFiltros={false}
+      seccion="FAVORITOS"
+      titulo="Stash"
+      stock={cantidad}
+      mensajeConteo={cantidad === 1 ? "1 favorito" : `${cantidad} favoritos`}
+      mensajeVacio="Aún no tienes favoritos."
+      mensajeCarga="Cargando favoritos…"
+      mensajeError={favorites?.error || "No se pudo cargar el catálogo de favoritos."}
+      cargando={favorites?.loading || (consultarCatalogo && !catalogo && !errorCatalogo)}
+      error={Boolean(favorites?.error) || (consultarCatalogo && errorCatalogo)}
+    >
+      {consultarCatalogo && catalogo && [...favorites.items.keys()].map((idProducto) => {
+        const product = catalogo.get(idProducto);
+        return product ? (
+          <ProductCard key={idProducto} product={product} onAgregarProducto={agregarAlCarrito} />
+        ) : (
+          <article key={idProducto} className="product-card">
+            <FavoriteButton idProducto={idProducto} name={`producto ${idProducto}`} />
+            <p>Producto no disponible</p>
+          </article>
         );
       })}
-    </ul>
-  );
-}
-
-export function Stash() {
-  const favorites = useFavorites();
-  const items = favorites?.items;
-
-  return (
-    <div className="Stash-page">
-      <main className="Stash-content home-page">
-        <h1>Stash</h1>
-        {favorites?.loading && <p role="status">Cargando favoritos…</p>}
-        {favorites?.error && <p role="alert">{favorites.error}</p>}
-        {items && !favorites.loading && !favorites.error && (
-          <StashList items={items} />
-        )}
-      </main>
-    </div>
+    </HomeTemplate>
   );
 }

@@ -8,6 +8,7 @@ import { Header } from "./components/organism/header";
 import { Footer } from "./components/organism/footer";
 
 import { Routes, Route } from "react-router-dom";
+import { About } from "./pages/about";
 import { Home } from "./pages/home";
 import { Login } from "./pages/login";
 import { Stash } from "./pages/stash";
@@ -44,9 +45,10 @@ function ShopRoutes() {
           <Route path="/home" element={
               <Home agregarAlCarrito={agregarAlCarrito} carrito={carrito}/>
             }/>
+          <Route path="/about" element={<About />} />
           <Route path="/login" element={<Login />} />
           <Route element={<RequireAuth />}>
-            <Route path="/stash" element={<Stash />} />
+            <Route path="/stash" element={<Stash agregarAlCarrito={agregarAlCarrito} />} />
             <Route path="/direcciones" element={<Direcciones />} />
             <Route path="/checkout" element={<Checkout carrito={carrito} setCarrito={setCarrito} />} />
           </Route>

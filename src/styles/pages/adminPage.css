@@ -54,10 +54,12 @@
   letter-spacing: -0.5px;
 }
 
-.admin-sidebar p {
-  margin: 0 0 28px;
+.admin-title {
+  margin: 0 0 16px;
   color: var(--muted, #9d9aa7);
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .admin-menu {
@@ -96,31 +98,6 @@
   min-width: 0;
 }
 
-.admin-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 28px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-}
-
-.admin-header h1 {
-  margin: 0;
-  font-size: clamp(26px, 3vw, 36px);
-  font-weight: 800;
-  letter-spacing: -0.5px;
-}
-
-.admin-header p {
-  margin: 8px 0 0;
-  color: var(--muted, #9d9aa7);
-}
-
 .admin-stock {
   padding: 12px 18px;
   color: var(--orange, #ff7a18);
@@ -138,6 +115,11 @@
   background: rgba(21, 21, 28, 0.55);
   border: 1px solid var(--border, rgba(255, 255, 255, 0.11));
   border-radius: 18px;
+}
+
+.admin-panel .admin-editor-title {
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
 .admin-panel h2 {
@@ -199,6 +181,47 @@
   gap: 12px;
   grid-column: 1 / -1;
   margin-top: 6px;
+}
+
+.admin-drop-field {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.admin-image-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+
+.admin-image-form > * {
+  min-width: 0;
+}
+
+.admin-image-form > .admin-field {
+  align-self: stretch;
+}
+
+.admin-image-form > .admin-field input {
+  height: 52px;
+}
+
+.admin-image-form .admin-image-actions {
+  grid-column: auto;
+  justify-content: flex-end;
+  margin-top: 0;
+}
+
+.admin-image-primary {
+  justify-self: start;
+}
+
+.admin-product-actions {
+  justify-content: flex-start;
+  margin-top: 24px;
 }
 
 .admin-btn {
@@ -308,7 +331,31 @@
   margin-top: auto;
 }
 
-.admin-product-actions .admin-btn {
+.admin-product-actions .admin-image-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+
+.admin-image-form > * {
+  min-width: 0;
+}
+
+.admin-image-form .admin-image-actions {
+  grid-column: auto;
+  justify-content: flex-end;
+  margin-top: 0;
+}
+
+.admin-image-primary {
+  justify-self: start;
+}
+
+.admin-product-actions {
+  justify-content: flex-start;
+  margin-top: 24px;
+}
+
+.admin-btn {
   flex: 1;
 }
 
@@ -368,6 +415,10 @@
 
   .admin-form {
     grid-template-columns: 1fr;
+  }
+
+  .admin-image-form .admin-image-actions {
+    justify-content: flex-start;
   }
 
   .admin-field.full-width,
