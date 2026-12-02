@@ -1,0 +1,92 @@
+.purchases-page {
+  width: min(100% - 2rem, 68rem);
+  margin: 2rem auto;
+  color: var(--text);
+}
+
+.purchases-page h1 {
+  margin-bottom: 1rem;
+}
+
+.purchases-page [role="alert"] {
+  color: #ff9fc3;
+}
+
+.purchases-page a.auth-tab {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: .25rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.purchases-page a.auth-tab:hover {
+  border-color: var(--orange);
+}
+
+.purchases-back {
+  margin-bottom: 1rem;
+}
+
+.purchases-list,
+.purchases-detail {
+  display: grid;
+  gap: 1rem;
+}
+
+.purchases-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.purchases-list,
+.purchases-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.purchases-card {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.purchases-card h2 {
+  font-size: 1.25rem;
+}
+
+.purchases-items li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding-block: .75rem;
+}
+
+.purchases-items li + li {
+  border-top: 1px solid var(--border);
+}
+
+.purchases-items img {
+  border-radius: .25rem;
+  background: var(--panel-2);
+  object-fit: contain;
+}
+
+.purchases-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .5rem 1rem;
+}
+
+.purchases-totals,
+.purchases-totals dd,
+.purchases-card address {
+  margin: 0;
+}
+
+.purchases-totals dd {
+  text-align: right;
+}

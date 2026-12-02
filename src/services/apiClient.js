@@ -1,4 +1,4 @@
-const baseUrl = (import.meta.env.VITE_API_BASE_URL)
+const baseUrl = import.meta.env.DEV ? "" : import.meta.env.VITE_API_BASE_URL;
  
 
 export function resolverUrlImagen(ruta) {

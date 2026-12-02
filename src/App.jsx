@@ -13,6 +13,7 @@ import { Home } from "./pages/home";
 import { Login } from "./pages/login";
 import { Stash } from "./pages/stash";
 import { Direcciones } from "./pages/direcciones";
+import { DetalleCompraPage, MisComprasPage } from "./pages/misCompras";
 import { Product } from "./pages/product";
 import { Admin } from './pages/admin';
 import { agregarProductoAlCarrito, cargarCarrito } from "./data/carrito";
@@ -50,6 +51,8 @@ function ShopRoutes() {
           <Route element={<RequireAuth />}>
             <Route path="/stash" element={<Stash agregarAlCarrito={agregarAlCarrito} />} />
             <Route path="/direcciones" element={<Direcciones />} />
+            <Route path="/mis-compras" element={<MisComprasPage />} />
+            <Route path="/mis-compras/:idVenta" element={<DetalleCompraPage />} />
             <Route path="/checkout" element={<Checkout carrito={carrito} setCarrito={setCarrito} />} />
           </Route>
           <Route path="/cart" element={
